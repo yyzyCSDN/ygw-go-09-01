@@ -15,7 +15,7 @@ func (s *Scheduler) Add(request Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.requests = append(s.requests, request)
-	sort.SliceStable(s.requests, func(i, j int) bool { return s.requests[i].Priority < s.requests[j].Priority })
+	sort.SliceStable(s.requests, func(i, j int) bool { return s.requests[i].Priority > s.requests[j].Priority })
 }
 func (s *Scheduler) Len() int { s.mu.Lock(); defer s.mu.Unlock(); return len(s.requests) }
 func (s *Scheduler) Next() (Request, error) {
