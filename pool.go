@@ -22,7 +22,6 @@ func NewPool(capacity int) (*Pool, error) {
 }
 
 func (p *Pool) Acquire(ctx context.Context, request Request) (Permit, error) {
-	ctx = context.WithoutCancel(ctx)
 	select {
 	case p.tokens <- struct{}{}:
 	case <-ctx.Done():
