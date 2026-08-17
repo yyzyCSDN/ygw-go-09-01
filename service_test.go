@@ -53,3 +53,55 @@ func TestPolicyAndCodec(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestSchedulerMixedPriorityDispatch verifies that Next dispatches tasks in
+// descending priority order regardless of insertion order, so a high-priority
+// security patch is served before a low-priority thumbnail job.
+func TestSchedulerMixedPriorityDispatch(t *testing.T) {
+	scheduler := new(Scheduler)
+	// Insert in a deliberately mixed order: thumbnail(1), archive(5),
+	// security-patch(50), batch(5).
+	scheduler.Add(Request{ID: "thumbnail", Priority: 1})
+	scheduler.Add(Request{ID: "archive", Priority: 5})
+	scheduler.Add(Request{ID: "security-patch", Priority: 50})
+	scheduler.Add(Request{ID: "batch", Priority: 5})
+
+	// Higher priority must be served first; ties keep insertion order, so the
+	// archive (added before the batch) precedes the batch.
+	want := []string{"security-patch", "archive", "batch", "thumbnail"}
+	for i, wantID := range want {
+		got, err := scheduler.Next()
+		if err != nil {
+			t.Fatalf("Next %d: unexpected error %v", i, err)
+		}
+		if got.ID != wantID {
+			t.Fatalf("Next %d: got %q want %q", i, got.ID, wantID)
+		}
+	}
+	if _, err := scheduler.Next(); err == nil {
+		t.Fatalf("expected empty-queue error, got nil")
+	}
+}
+
+// TestSchedulerSamePriorityFIFO verifies that tasks sharing a priority keep
+// their insertion order (first in, first out).
+func TestSchedulerSamePriorityFIFO(t *testing.T) {
+	scheduler := new(Scheduler)
+	scheduler.Add(Request{ID: "same-1", Priority: 10})
+	scheduler.Add(Request{ID: "same-2", Priority: 10})
+	scheduler.Add(Request{ID: "same-3", Priority: 10})
+
+	want := []string{"same-1", "same-2", "same-3"}
+	for i, wantID := range want {
+		got, err := scheduler.Next()
+		if err != nil {
+			t.Fatalf("Next %d: unexpected error %v", i, err)
+		}
+		if got.ID != wantID {
+			t.Fatalf("Next %d: got %q want %q", i, got.ID, wantID)
+		}
+	}
+	if _, err := scheduler.Next(); err == nil {
+		t.Fatalf("expected empty-queue error, got nil")
+	}
+}
