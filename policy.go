@@ -22,8 +22,8 @@ func (p Policy) Check(request Request) error {
 	if _, ok := p.allowedHosts[strings.ToLower(request.Host)]; !ok {
 		return fmt.Errorf("%w: %s", ErrHostDenied, request.Host)
 	}
-	if p.maxBytes > 0 && request.Range.End-request.Range.Start+1 > p.maxBytes {
-		return fmt.Errorf("%w: %d", ErrTooLarge, request.Range.End-request.Range.Start+1)
+	if p.maxBytes > 0 && request.Range.End-request.Range.Start > p.maxBytes {
+		return fmt.Errorf("%w: %d", ErrTooLarge, request.Range.End-request.Range.Start)
 	}
 	return nil
 }
